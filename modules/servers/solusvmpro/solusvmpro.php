@@ -1177,6 +1177,58 @@ function solusvmpro_Custom_ListOSTemplates( $params = '' ){
   exit( json_encode( $result ) );
   */
 
+  $productId = $params['pid'];
+
+  $availableOptions = Capsule::table('tblproductconfigoptions as options')
+    ->join('tblproductconfiglinks as links', 'options.gid', '=', 'links.gid')
+    ->join('tblproductconfigoptionssub as sub', 'options.id', '=', 'sub.configid')
+    ->where('links.pid', $productId)
+    ->where('options.optionname', 'Operating System')
+    ->where('options.hidden', 0)
+    ->where('sub.hidden', 0)
+    //->orderBy('options.order', 'asc')
+    //->orderBy('options.id', 'asc')
+    ->orderBy('sub.sortorder', 'asc')
+    //->orderBy('sub.id', 'asc')
+    ->select([
+        'options.id as option_id',
+        'options.optionname as option_name',
+        'options.optiontype as option_type',
+        'options.qtyminimum',
+        'options.qtymaximum',
+        'sub.id as sub_option_id',
+        'sub.optionname as sub_option_name',
+        'sub.sortorder as sub_sort_order',
+    ])
+    ->get();
+
+    //logActivity(print_r($availableOptions, true)); ///DEBUG
+
+    if (!empty($availableOptions)){
+
+        $templates = array();
+        foreach ($availableOptions as $t){
+            //logActivity(print_r($t, true)); ///DEBUG
+            [$rawName, $niceName] = explode('|', $t->sub_option_name, 2);
+            $templates[] = array(
+                'name'      => $niceName,
+                'sysname'   => $rawName,
+                'optionid'        => $t->sub_option_id,
+                //'sysname' => $t->required,
+            );
+        }
+        $out = array(
+            'success' => true,
+            'msg'     => $templates,
+        );
+    }
+    else{
+        $out = array(
+            'success' => false,
+            'msg'     => 'Unable to obtain list of templates from WHMCS.',
+        );
+    }
+/*
   $results = localAPI('GetProducts', array(
       'pid' => $params['pid'],
   ));
@@ -1184,9 +1236,10 @@ function solusvmpro_Custom_ListOSTemplates( $params = '' ){
   $templates = array();
   $out = "";
   if ($results['result'] == 'success'){
-    foreach($results['products']['product'][0]['configoptions']['configoption'] as $oslist){
-      if ($oslist['name'] == 'Operating System'){
-        foreach ($oslist['options']['option'] as $os){
+    foreach($results['products']['product'][0]['configoptions']['configoption'] as $co){
+      if ($co['name'] == 'Operating System'){
+        $co_id = $co['id'];
+        foreach ($co['options']['option'] as $os){
           if (!$os['hidden']){ //The 'hidden' value does not exist in the array yet. Hoping WHMCS will add it.
             $templates[$os['id']] = array(
               'name' => $os['name'],
@@ -1207,6 +1260,7 @@ function solusvmpro_Custom_ListOSTemplates( $params = '' ){
         'msg'     => 'Unable to obtain list of templates from WHMCS.',
     );
   }
+*/
 
   exit( json_encode($out) );
   
